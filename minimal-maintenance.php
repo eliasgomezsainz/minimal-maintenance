@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Minimal Maintenance
- * Description: Muestra una página de mantenimiento y permite personalizar título y mensaje desde Ajustes → Lectura.
- * Version: 1.0
+ * Description: Muestra una página de mantenimiento con logotipo, textos configurables y fecha y hora de fin opcional.
+ * Version: 1.1
  * Author: Elias Gómez
  * Author URI: https://eliasgomez.pro/
  * Text Domain: minimal-maintenance
@@ -24,7 +24,7 @@ add_action( 'admin_init', function () {
         'eg_maintenance_section',
         'Modo mantenimiento',
         function() {
-            echo '<p>Configura la página que verán los visitantes cuando la web esté en mantenimiento.</p>';
+            echo '<p>Configura la página que verán los visitantes cuando la web esté en mantenimiento, que mostrará el logotipo antes de estos textos.</p>';
         },
         'reading'
     );
@@ -57,6 +57,50 @@ add_action( 'admin_init', function () {
             'type'              => 'string',
             'sanitize_callback' => 'sanitize_hex_color',
             'default'           => '#0f172a',
+        ]
+    );
+
+    register_setting(
+        'reading',
+        'eg_maintenance_end',
+        [
+            'type'              => 'integer',
+            'sanitize_callback' => function ( $value ) {
+                if ( ! is_scalar( $value ) ) {
+                    add_settings_error(
+                        'eg_maintenance_end',
+                        'invalid_datetime',
+                        'La fecha y hora de fin no es válida. Se conserva el valor anterior.',
+                        'error'
+                    );
+                    return (int) get_option( 'eg_maintenance_end', 0 );
+                }
+
+                $value = trim( (string) $value );
+                if ( '' === $value ) {
+                    return 0;
+                }
+
+                $end_datetime = DateTimeImmutable::createFromFormat( '!Y-m-d\\TH:i', $value, wp_timezone() );
+                $date_errors  = DateTimeImmutable::getLastErrors();
+
+                if (
+                    ! $end_datetime
+                    || ( $date_errors && ( $date_errors['warning_count'] > 0 || $date_errors['error_count'] > 0 ) )
+                    || $end_datetime->format( 'Y-m-d\\TH:i' ) !== $value
+                ) {
+                    add_settings_error(
+                        'eg_maintenance_end',
+                        'invalid_datetime',
+                        'La fecha y hora de fin no es válida. Se conserva el valor anterior.',
+                        'error'
+                    );
+                    return (int) get_option( 'eg_maintenance_end', 0 );
+                }
+
+                return $end_datetime->getTimestamp();
+            },
+            'default'           => 0,
         ]
     );
 
@@ -98,6 +142,24 @@ add_action( 'admin_init', function () {
         'reading',
         'eg_maintenance_section'
     );
+
+    add_settings_field(
+        'eg_maintenance_end',
+        'Fin del mantenimiento',
+        function () {
+            $end_timestamp = (int) get_option( 'eg_maintenance_end', 0 );
+            $end_value     = $end_timestamp ? wp_date( 'Y-m-d\\TH:i', $end_timestamp, wp_timezone() ) : '';
+
+            echo '<input type="datetime-local" name="eg_maintenance_end" value="' . esc_attr( $end_value ) . '" class="regular-text" />';
+            echo '<p class="description">Opcional. Deja el campo vacío para mantener el modo indefinidamente. Se usa la zona horaria configurada en WordPress.</p>';
+
+            if ( $end_timestamp && $end_timestamp <= current_datetime()->getTimestamp() ) {
+                echo '<p class="description">La fecha ya ha pasado y el modo mantenimiento no se mostrará a los visitantes.</p>';
+            }
+        },
+        'reading',
+        'eg_maintenance_section'
+    );
 });
 
 /**
@@ -105,7 +167,7 @@ add_action( 'admin_init', function () {
  */
 add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), function ( $links ) {
     $url      = admin_url( 'options-reading.php#eg-maintenance_title' );
-    $settings = '<a href="' . esc_url( $url ) . '">Settings</a>';
+    $settings = '<a href="' . esc_url( $url ) . '">Configuración</a>';
     array_unshift( $links, $settings );
     return $links;
 } );
@@ -132,6 +194,14 @@ add_action( 'template_redirect', function () {
         return;
     }
 
+    // Comprobar si el modo mantenimiento ha vencido
+    $end_timestamp = (int) get_option( 'eg_maintenance_end', 0 );
+    $now_timestamp = current_datetime()->getTimestamp();
+
+    if ( $end_timestamp && $now_timestamp >= $end_timestamp ) {
+        return;
+    }
+
     // textos desde opciones (con fallback) y filtros por si alguien quiere personalizar por código
     $title   = get_option( 'eg_maintenance_title', 'Volvemos en breve 👋' );
     $message = get_option( 'eg_maintenance_message', 'Estamos realizando mejoras en la web.' );
@@ -145,7 +215,8 @@ add_action( 'template_redirect', function () {
 
     // cabeceras correctas
     status_header( 503 );
-    header( 'Retry-After: 3600' );
+    $retry_after = $end_timestamp ? min( 3600, $end_timestamp - $now_timestamp ) : 3600;
+    header( 'Retry-After: ' . max( 1, $retry_after ) );
     header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );
 
     // salida
@@ -156,6 +227,7 @@ add_action( 'template_redirect', function () {
         <meta charset="utf-8">
         <title><?php echo esc_html( $title ); ?></title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <?php wp_head(); ?>
         <style>
             :root { color-scheme: light dark; }
             body {
@@ -182,6 +254,7 @@ add_action( 'template_redirect', function () {
             <h1><?php echo esc_html( $title ); ?></h1>
             <p><?php echo nl2br( esc_html( $message ) ); ?></p>
         </div>
+        <?php wp_footer(); ?>
     </body>
     </html>
     <?php

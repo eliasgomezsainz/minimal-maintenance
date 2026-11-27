@@ -1,12 +1,13 @@
 # Minimal Maintenance
 
-Plugin de mantenimiento para WordPress que muestra una página mínima y no toca el tema activo.
+Plugin de mantenimiento ligero para WordPress. Muestra una página independiente del tema activo, con el logotipo del sitio y textos configurables. Puede finalizar automáticamente en una fecha y hora opcionales.
 
 ## Características
-- Activa/desactiva modo mantenimiento al activar/desactivar el plugin.
-- Usa el logo del sitio.
-- Permite personalizar los textos y el color de fondo.
-- Pensado para ser lo más ligero posible.
+- Muestra el modo mantenimiento a visitantes no identificados mientras el plugin está activo.
+- Usa el logotipo configurado en WordPress.
+- Permite personalizar el título, el mensaje y el color de fondo desde Ajustes → Lectura.
+- Permite programar una fecha y hora de fin; al alcanzarlas, vuelve a mostrarse el sitio automáticamente.
+- Mientras está activo, responde con HTTP 503.
 
 ## Requisitos
 - WordPress 6.x
@@ -22,3 +23,7 @@ Elías Gómez
 
 ## Licencia
 GPLv2 o posterior
+
+## Historial de cambios
+
+Consulta el [historial de versiones](CHANGELOG.md).
