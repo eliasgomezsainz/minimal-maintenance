@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Minimal Maintenance
  * Description: Muestra una página de mantenimiento con logotipo, textos configurables y fecha y hora de fin opcional.
- * Version: 1.1
+ * Version: 1.1.1
  * Author: Elias Gómez
  * Author URI: https://eliasgomez.pro/
  * Text Domain: minimal-maintenance
@@ -110,7 +110,7 @@ add_action( 'admin_init', function () {
         'Título mantenimiento',
         function () {
             $value = get_option( 'eg_maintenance_title', 'Volvemos en breve 👋' );
-            echo '<input type="text" name="eg_maintenance_title" value="' . esc_attr( $value ) . '" class="regular-text" />';
+            echo '<input type="text" id="eg_maintenance_title" name="eg_maintenance_title" value="' . esc_attr( $value ) . '" class="regular-text" />';
             echo '<p class="description">Encabezado que verá el visitante cuando la web esté en mantenimiento.</p>';
         },
         'reading',
@@ -166,7 +166,7 @@ add_action( 'admin_init', function () {
  * Enlace "Settings" en la lista de plugins → lleva a Ajustes → Lectura
  */
 add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), function ( $links ) {
-    $url      = admin_url( 'options-reading.php#eg-maintenance_title' );
+    $url      = admin_url( 'options-reading.php#eg_maintenance_title' );
     $settings = '<a href="' . esc_url( $url ) . '">Configuración</a>';
     array_unshift( $links, $settings );
     return $links;

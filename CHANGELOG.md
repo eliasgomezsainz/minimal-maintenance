@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 1.1.1
+
+- Corrige el enlace «Configuración» para que apunte al campo de título en Ajustes → Lectura.
+
 ## 1.1
 
 - Añade una fecha y hora de fin opcionales en Ajustes → Lectura, según la zona horaria de WordPress. Al vencer, el sitio vuelve a mostrarse automáticamente.
